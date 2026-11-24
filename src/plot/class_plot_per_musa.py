@@ -1,0 +1,125 @@
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from pathlib import Path
+from matplotlib.patches import Patch
+import seaborn as sns
+
+base_path = Path(
+    "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/"
+    "masterthesis_silke/results/"
+)
+
+model = ["logistic_regression", "random_forest"]
+musa_features = ["asymmetrical", "echogenic", "fan shaped", "globular", "interupted jz", "irregular jz", "myometrial cysts"]
+
+palette = sns.color_palette("colorblind", n_colors=len(model))
+
+colors = {
+    vit: palette[i]
+    for i, vit in enumerate(model)
+}
+
+
+labels = {
+    "logistic_regression": "Logistic regression",
+    "random_forest": "Random forest"
+}
+
+musa_to_view = {
+    "asymmetrical": 0, 
+    "echogenic": 2, 
+    "fan shaped": 1, 
+    "globular": 1,
+    "interupted jz": 2,
+    "irregular jz": 2, 
+    "myometrial cysts": 1
+}
+
+musa_to_n = {
+    "asymmetrical": 200, 
+    "echogenic": 200, 
+    "fan shaped": 200, 
+    "globular": 300,
+    "interupted jz": 100,
+    "irregular jz": 300, 
+    "myometrial cysts": 100,
+}
+
+musa_to_class = {
+    "asymmetrical": "max", 
+    "echogenic": "independent", 
+    "fan shaped": "independent", 
+    "globular": "mean",
+    "interupted jz": "mean",
+    "irregular jz": "independent", 
+    "myometrial cysts": "independent", 
+}
+
+
+
+x = np.arange(len(musa_features))
+width = 0.15
+
+fig, ax = plt.subplots(figsize=(8, 5))
+for i, m in enumerate(model):
+    mean_aucs = []
+    std_aucs = []
+
+    for musa in musa_features:
+        path = (
+            base_path
+            / m
+            / "dinov3"
+            / musa
+            / musa_to_class[musa]
+            / f"view_{musa_to_view[musa]}"
+            / "hospital_all"
+            / f"{musa_to_n[musa]}_middle_slices_with_hyper_tuning"
+            / "validation"
+            / "metrics.csv"
+        )
+        df = pd.read_csv(path)
+
+        mean_aucs.append(df["Mean AUC"].iloc[0])
+        std_aucs.append(df["Std AUC"].iloc[0])
+
+    offset = (i - (len(model) - 1) / 2) * width
+
+    ax.bar(
+        x + offset,
+        mean_aucs,
+        width,
+        yerr=std_aucs,
+        capsize=0,
+        color=colors[m],
+        edgecolor="white",
+        linewidth=0.5,
+        error_kw={"elinewidth": 3, "ecolor": "#424242"}
+    )
+
+legend_elements = [
+    Patch(
+        facecolor=colors[m],
+        edgecolor="white",
+        label=f"{labels[m]}"
+    )
+    for m in model
+]
+
+ax.legend(handles=legend_elements)
+
+ax.set_xticks(x)
+ax.set_xticklabels([musa.capitalize() for musa in musa_features])
+ax.set_ylabel("Validation AUC")
+ax.set_xlabel("MUSA feature")
+plt.title(f"Classification model")
+
+ax.grid(axis="y", linestyle="--", alpha=0.3)
+ax.set_axisbelow(True)
+plt.ylim(0,1)
+
+plt.tight_layout()
+plt.savefig(f"result_plots/class_model/comparison.png", dpi=300, bbox_inches="tight")
+plt.close()

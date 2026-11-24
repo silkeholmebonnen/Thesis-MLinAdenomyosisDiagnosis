@@ -54,7 +54,8 @@ LABEL_COL = 'myometrial cysts' # this is only used to filter for images where we
 FE_MODELS = {
    "dinov3": ("vit_base_patch16_dinov3.lvd1689m", "timm", None, 768),
    "usf-mae": ("vit_base_patch16_224.mae", "timm", "/dcai/projects/cu_0014/data/copl/ultrasound_ml/pretrained_weights/USF-MAE_full_pretrain_43dataset_100epochs.pt", 768),
-   "ultrasam": ("mmpretrain.ViTSAM", "mmpretrain", "/dcai/projects/cu_0014/data/copl/ultrasound_ml/pretrained_weights/UltraSam.pth", 768)
+   "ultrasam": ("mmpretrain.ViTSAM", "mmpretrain", "/dcai/projects/cu_0014/data/copl/ultrasound_ml/pretrained_weights/UltraSam.pth", 768),
+   "swin": ("swin_tiny_patch4_window7_224.ms_in22k", "timm", None, 768)
 
 }
 
@@ -110,7 +111,9 @@ def create_model(model_type, model_name, weights_path, feat_dim):
         model.load_state_dict(filtered_weights)
         model = model.eval().cuda()
         transform = create_transform(**resolve_data_config(model.pretrained_cfg), is_training=False)
-    # try to build ultrasam using timm samvit_base_patch16.sa1b
+    elif model_type == "swin":
+        model = timm.create_model(model_name, pretrained=True, num_classes=0).eval().cuda()
+        transform = create_transform(**resolve_data_config(model.pretrained_cfg), is_training=False)
     elif model_type == "ultrasam":
         model = MODELS.build(ultrasam_config).cuda()
         model.eval()
