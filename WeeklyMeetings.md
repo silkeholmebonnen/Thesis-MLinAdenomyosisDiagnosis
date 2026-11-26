@@ -1,5 +1,6 @@
 # Silke's Weekly Meeting Notes
 
+- [26 November 2026](#date-26-november-2026)
 - [10 November 2026](#date-10-november-2026)
 - [3 November 2026](#date-3-november-2026)
 - [20 October 2026](#date-20-october-2026)
@@ -9,6 +10,36 @@
 - [10 September 2026](#date-10-september-2026)
 - [1 September 2026](#date-1-september-2026)
 - [Template](#date-template)
+
+## Date: 26 November 2026
+
+#### What did you achieve?
+
+- Cleaned the test set from duplicates and scans from patients appearing in the development set
+- Report writing and making plots
+
+#### What did you struggle with?
+
+- The dataset surprise...
+- How to present my results in the best way
+
+#### What would you like to work on next week?
+
+- Finishing the draft before Wednesday
+
+#### Where do you need help from Veronika?
+
+- Do you agree with the approach of removing the scans from the test set? The cleaned test set has 56 scans and approximately the same MUSA feature prevalence as in the development set
+    - I will/did run the models on both the cleaned test set and the original test set
+- Should I include plots from every experiment or is it okay to just mention the results for some? e.g. the 2.5D experiment
+
+#### Any other topics
+
+- N/A
+
+#### Meeting agreements
+
+- Replace with what you agreed on in the meeting
 
 ## Date: 10 November 2026
 
