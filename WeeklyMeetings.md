@@ -1,5 +1,6 @@
 # Silke's Weekly Meeting Notes
 
+- [1 December 2026](#date-1-december-2026)
 - [26 November 2026](#date-26-november-2026)
 - [10 November 2026](#date-10-november-2026)
 - [3 November 2026](#date-3-november-2026)
@@ -10,6 +11,36 @@
 - [10 September 2026](#date-10-september-2026)
 - [1 September 2026](#date-1-september-2026)
 - [Template](#date-template)
+
+## Date: 1 December 2026
+
+#### What did you achieve?
+
+- Report writing and plotting
+
+#### What did you struggle with?
+
+- Writing...
+
+#### What would you like to work on next week?
+
+- Modify based on your feedback from reading the draft
+- Write conclusion and abstract
+- Include a table in the appendix of all results
+    - Next step after this is to get feedback from David and Luisa
+
+#### Where do you need help from Veronika?
+
+- I made a plot showing the difference between validation and test AUC, but I have not included in the report yet. Sometimes the test AUC is higher than the validation AUC, which surprised me. Should I include this, and why do you think the test AUC is higher than the validation AUC?
+- I was thinking to make a set of random annotations and modify the codebase to make it work for the [open access 3D volumes](https://github.com/UL-FRI-LGM/UterUS). Do you think this a good idea?
+
+#### Any other topics
+
+- N/A
+
+#### Meeting agreements
+
+- Replace with what you agreed on in the meeting
 
 ## Date: 26 November 2026
 
