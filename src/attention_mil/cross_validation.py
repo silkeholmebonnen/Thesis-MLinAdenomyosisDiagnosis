@@ -54,20 +54,43 @@ def predict(model, loader):
 
     return np.array(probabilities), np.array(attention_weights)
 
+musa_to_view = {
+    "asymmetrical": 1, 
+    "echogenic": 2, 
+    "fan shaped": 1, 
+    "globular": 1,
+    "interupted jz": 2,
+    "irregular jz": 2, 
+    "myometrial cysts": 1
+}
+
+musa_to_n = {
+    "asymmetrical": 100, 
+    "echogenic": 200, 
+    "fan shaped": 200, 
+    "globular": 300,
+    "interupted jz": 100,
+    "irregular jz": 300, 
+    "myometrial cysts": 100,
+}
 
 def cross_validate(args):
     pl.seed_everything(args.seed, workers=True)
+
+    view = musa_to_view[args.musa_feature]
+
+    n_slices = musa_to_n[args.musa_feature]
 
     # Load features
     feature_path = (
         "/dcai/projects/cu_0014/data/copl/ultrasound_ml/"
         f"preextracted_features/{args.feature_ex_model}"
-        f"_view{args.view}_features_all.npz"
+        f"_view{view}_features_all.npz"
     )
 
     features, labels, patient_ids, image_ids = get_data_n_slices(
         feature_path,
-        args.n_slices,
+        n_slices,
         which=args.which_slices
     )
 
@@ -87,8 +110,8 @@ def cross_validate(args):
         Path(args.output_dir)
         / args.feature_ex_model
         / args.musa_feature
-        / str(args.view)
-        / f"{args.n_slices}_{args.which_slices}"
+        / str(view)
+        / f"{n_slices}_{args.which_slices}"
         / f"hidden_dim_{args.hidden_dim}"
     )
 
@@ -96,7 +119,7 @@ def cross_validate(args):
     predictions = []
 
     print(f"Musa: {args.musa_feature}")
-    print(f"Number of slices: {args.n_slices}")
+    print(f"Number of slices: {n_slices}")
     print(f"Which slices: {args.which_slices}")
     print(f"Feature ex model: {args.feature_ex_model}")
 

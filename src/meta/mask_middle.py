@@ -6,47 +6,37 @@ volume_middle_arr = []
 offset_arr = []
 offset_percent_arr = []
 
-for i in range(1,50):
-    if i == 21 or i == 22 or i == 45:
-        continue
+base_path = (
+    "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/"
+    "ultrasound_ml/ml/nnUnet/inference_output"
+)
 
-    filepath= f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/ultrasound_ml/ml/nnUnet/inference_output/fibroma/uterus_{str(i).zfill(4)}.nii.gz"
-    vol = nib.load(filepath).get_fdata().astype(np.float32)
+folders = {
+    "fibroma": [21, 22, 45],
+    "septum": [36]
+}
 
-    coords = np.argwhere(vol > 0)          # every voxel that is part of the mask
-    mask_middle = coords[:, 1].mean()      # average position along axis 1
-    volume_middle = (vol.shape[1] - 1) / 2
+for folder, exclude in folders.items():
+    for i in range(1, 50):
+        if i in exclude:
+            continue
 
-    offset = mask_middle - volume_middle
+        filepath = f"{base_path}/{folder}/uterus_{str(i).zfill(4)}.nii.gz"
+        vol = nib.load(filepath).get_fdata().astype(np.float32)
 
-    mask_middle_arr.append(mask_middle)
-    volume_middle_arr.append(volume_middle)
-    offset_arr.append(abs(offset))
-    offset_percent_arr.append(abs(offset) / vol.shape[1] * 100)
+        coords = np.argwhere(vol > 0)
 
-    # print(f"shape: {vol.shape}")
-    # print("mask middle:  ", mask_middle)
-    # print("volume middle:", volume_middle)
-    # print("offset:       ", offset)
-    # print(f"{abs(offset) / vol.shape[1] * 100:.1f}% of the axis length")
+        # Calculate middle along all three axes
+        mask_middle = coords.mean(axis=0)
+        volume_middle = (np.array(vol.shape) - 1) / 2
 
-for i in range(1,50):
-    if i == 36:
-        continue
+        offset = np.abs(mask_middle - volume_middle)
+        offset_percent = offset / np.array(vol.shape) * 100
 
-    filepath= f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/ultrasound_ml/ml/nnUnet/inference_output/septum/uterus_{str(i).zfill(4)}.nii.gz"
-    vol = nib.load(filepath).get_fdata().astype(np.float32)
-
-    coords = np.argwhere(vol > 0)          # every voxel that is part of the mask
-    mask_middle = coords[:, 1].mean()      # average position along axis 1
-    volume_middle = (vol.shape[1] - 1) / 2
-
-    offset = mask_middle - volume_middle
-
-    mask_middle_arr.append(mask_middle)
-    volume_middle_arr.append(volume_middle)
-    offset_arr.append(abs(offset))
-    offset_percent_arr.append(abs(offset) / vol.shape[1] * 100)
+        mask_middle_arr.append(mask_middle)
+        volume_middle_arr.append(volume_middle)
+        offset_arr.append(offset)
+        offset_percent_arr.append(offset_percent)
 
 
 mask_middle_arr = np.array(mask_middle_arr)
@@ -54,28 +44,29 @@ volume_middle_arr = np.array(volume_middle_arr)
 offset_arr = np.array(offset_arr)
 offset_percent_arr = np.array(offset_percent_arr)
 
-print("\n-------------------------")
-print(f"Mean mask middle: {mask_middle_arr.mean()}")
-print(f"Mean volume middle: {volume_middle_arr.mean()}")
-print(f"Mean percentage offset from middle: {offset_percent_arr.mean()}")
-print(f"Std percentage offset from middle: {offset_percent_arr.std()}")
-print(f"Max percentage offset from middle: {offset_percent_arr.max()}")
-print(f"Mean offset from middle: {offset_arr.mean()}")
-print(f"Std offset from middle: {offset_arr.std()}")
-print(f"Max offset from middle: {offset_arr.max()}")
+print(f"Number of volumes: {len(offset_arr)}")
 
-count_over = len([x for x in offset_percent_arr if x > 10])
-percentage = (count_over / len(offset_percent_arr)) * 100
-print(f"Percentage over 10%: {percentage}% ")
+for axis in range(3):
+    print("\n-------------------------")
+    print(f"AXIS {axis}")
+    print("-------------------------")
 
-count_over = len([x for x in offset_percent_arr if x > 5])
-percentage = (count_over / len(offset_percent_arr)) * 100
-print(f"Percentage over 5%: {percentage}% ")
+    offsets = offset_arr[:, axis]
+    offsets_percent = offset_percent_arr[:, axis]
 
-count_over = len([x for x in offset_arr if x > 30])
-percentage = (count_over / len(offset_percent_arr)) * 100
-print(f"Percentage over 30 pixels away from center: {percentage} ")
+    print(f"Mean mask middle: {mask_middle_arr[:, axis].mean():.2f}")
+    print(f"Mean volume middle: {volume_middle_arr[:, axis].mean():.2f}")
 
-count_over = len([x for x in offset_arr if x > 50])
-percentage = (count_over / len(offset_percent_arr)) * 100
-print(f"Percentage over 50 pixels away from center: {percentage} ")
+    print(f"Mean percentage offset from middle: {offsets_percent.mean():.2f}%")
+    print(f"Std percentage offset from middle: {offsets_percent.std():.2f}%")
+    print(f"Max percentage offset from middle: {offsets_percent.max():.2f}%")
+
+    print(f"Mean offset from middle: {offsets.mean():.2f}")
+    print(f"Std offset from middle: {offsets.std():.2f}")
+    print(f"Max offset from middle: {offsets.max():.2f}")
+
+    print(f"Percentage over 10%: {(offsets_percent > 10).mean() * 100:.2f}%")
+    print(f"Percentage over 5%: {(offsets_percent > 5).mean() * 100:.2f}%")
+
+    print(f"Percentage over 30 voxels away from center: {(offsets > 30).mean() * 100:.2f}%")
+    print(f"Percentage over 50 voxels away from center: {(offsets > 50).mean() * 00:.2f}%")

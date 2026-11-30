@@ -28,7 +28,7 @@ labels = {
 }
 
 musa_to_view = {
-    "asymmetrical": 0, 
+    "asymmetrical": 1, 
     "echogenic": 2, 
     "fan shaped": 1, 
     "globular": 1,
@@ -38,7 +38,7 @@ musa_to_view = {
 }
 
 musa_to_n = {
-    "asymmetrical": 200, 
+    "asymmetrical": 100, 
     "echogenic": 200, 
     "fan shaped": 200, 
     "globular": 300,
@@ -73,7 +73,7 @@ for i, m in enumerate(model):
             / m
             / "dinov3"
             / musa
-            / musa_to_class[musa]
+            / "independent" #musa_to_class[musa]
             / f"view_{musa_to_view[musa]}"
             / "hospital_all"
             / f"{musa_to_n[musa]}_middle_slices_with_hyper_tuning"
@@ -121,5 +121,5 @@ ax.set_axisbelow(True)
 plt.ylim(0,1)
 
 plt.tight_layout()
-plt.savefig(f"result_plots/class_model/comparison.png", dpi=300, bbox_inches="tight")
+plt.savefig(f"result_plots/class_model/comparison2.png", dpi=300, bbox_inches="tight")
 plt.close()

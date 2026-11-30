@@ -37,31 +37,16 @@ def store_meta_data(out_dir, feature_ex_model, classification_model, feature_typ
         f.write(f"View: {view}\n")
         f.write(f"MUSA: {musa}\n")
 
-
-def exclude_patient(features, labels, patient_ids, image_ids, exclude_id):
-    mask = np.asarray(patient_ids).astype(str) != str(exclude_id)
-
-    features = features[mask]
-    labels = labels.iloc[mask].reset_index(drop=True)
-    patient_ids = np.asarray(patient_ids)[mask]
-    image_ids = np.asarray(image_ids)[mask]
-
-    return features, labels, patient_ids, image_ids
-
-
-def run_test_set(feature_ex_model, classification_model, musa_feature, feature_type, n, view, which_slices, leave_out_patient_id):
+def run_test_set(feature_ex_model, classification_model, musa_feature, feature_type, n, view, which_slices, incl_dup):
 
     feature_path = f"/dcai/projects/cu_0014/data/copl/ultrasound_ml/preextracted_features/{feature_ex_model}_view{view}_features_all.npz"
     base_model_filename = f'/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/hospital_all/{n}_{which_slices}_slices_with_hyper_tuning'
-    features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n, which=which_slices, development=False)
+    features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n, which=which_slices, development=False, incl_dup=incl_dup)
 
     print(f"Number of scans: {len(image_ids)}")
     print(f"Number of unique patients: {len(np.unique(patient_ids))}")
-
-    if leave_out_patient_id != None:
-        features, labels, patient_ids, image_ids = exclude_patient(features, labels, patient_ids, image_ids, leave_out_patient_id)
-        print(f"Number of scans: {len(image_ids)}")
-        print(f"Number of unique patients: {len(np.unique(patient_ids))}")
+    print(f"include duplicates: {incl_dup}")
+    print(base_model_filename)
 
     if feature_type == "mean":
         features = features.mean(axis=1)
@@ -82,11 +67,14 @@ def run_test_set(feature_ex_model, classification_model, musa_feature, feature_t
     print(f"View: {view}")
     print(f"Feature path: {feature_path}")
     print(f"Number of slices: {n}")
+    print(f"Musa feature: {musa_feature}")
 
 
-    out_dir = f"results_test_cleaned/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
-    if leave_out_patient_id != None:
-        out_dir = f"results_test_cleaned/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices_leave_out{leave_out_patient_id}"
+    if incl_dup == "False":
+        out_dir = f"results_test_cleaned/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
+    else:
+        out_dir = f"results_test/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
+
 
     store_meta_data(out_dir, feature_ex_model, classification_model, feature_type, view, musa_feature)
     auc_per_fold = []
@@ -121,11 +109,13 @@ def main():
                         help='Musa feature to predict, or all, or selected')
     parser.add_argument('--classification_model', type=str, required=True,
                         help='random_forest, logistic_regression')
-    parser.add_argument('--leave_out_patient_id', type=str, default=None)
+    parser.add_argument('--incl_dup', type=str, default="False")
+    parser.add_argument('--feature_type', type=str, default="independent")
+
     args = parser.parse_args()
 
     musa_to_view = {
-        "asymmetrical": 0, 
+        "asymmetrical": 1, 
         "echogenic": 2, 
         "fan shaped": 1, 
         "globular": 1,
@@ -135,7 +125,7 @@ def main():
     }
 
     musa_to_n = {
-        "asymmetrical": 200, 
+        "asymmetrical": 100, 
         "echogenic": 200, 
         "fan shaped": 200, 
         "globular": 300,
@@ -144,19 +134,19 @@ def main():
         "myometrial cysts": 100,
     }
 
-    musa_to_class = {
-        "asymmetrical": "max", 
-        "echogenic": "independent", 
-        "fan shaped": "independent", 
-        "globular": "mean",
-        "interupted jz": "mean",
-        "irregular jz": "independent", 
-        "myometrial cysts": "independent", 
-    }
+    # musa_to_class = {
+    #     "asymmetrical": "max", 
+    #     "echogenic": "independent", 
+    #     "fan shaped": "independent", 
+    #     "globular": "mean",
+    #     "interupted jz": "mean",
+    #     "irregular jz": "independent", 
+    #     "myometrial cysts": "independent", 
+    # }
 
     musa = args.musa_feature
 
-    run_test_set(args.feature_ex_model, args.classification_model, musa, musa_to_class[musa], musa_to_n[musa], musa_to_view[musa], "middle", args.leave_out_patient_id)
+    run_test_set(args.feature_ex_model, args.classification_model, musa, args.feature_type, musa_to_n[musa], musa_to_view[musa], "middle", args.incl_dup)
 
 if __name__=="__main__":
     main()

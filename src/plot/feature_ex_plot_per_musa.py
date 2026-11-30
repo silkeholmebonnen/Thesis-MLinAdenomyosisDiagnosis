@@ -31,7 +31,7 @@ labels = {
 }
 
 musa_to_view = {
-    "asymmetrical": 0, 
+    "asymmetrical": 1, 
     "echogenic": 2, 
     "fan shaped": 1, 
     "globular": 1,
@@ -41,7 +41,7 @@ musa_to_view = {
 }
 
 musa_to_n = {
-    "asymmetrical": 200, 
+    "asymmetrical": 100, 
     "echogenic": 200, 
     "fan shaped": 200, 
     "globular": 300,

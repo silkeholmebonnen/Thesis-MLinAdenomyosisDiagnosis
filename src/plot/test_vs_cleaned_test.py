@@ -33,7 +33,7 @@ offsets = {
 fig, ax = plt.subplots(figsize=(10, 6))
 
 musa_to_view = {
-    "asymmetrical": 0, 
+    "asymmetrical": 1, 
     "echogenic": 2, 
     "fan shaped": 1, 
     "globular": 1,
@@ -43,7 +43,7 @@ musa_to_view = {
 }
 
 musa_to_n = {
-    "asymmetrical": 200, 
+    "asymmetrical": 100, 
     "echogenic": 200, 
     "fan shaped": 200, 
     "globular": 300,
@@ -52,24 +52,35 @@ musa_to_n = {
     "myometrial cysts": 100,
 }
 
+
+musa_to_extractor = {
+    "asymmetrical": "swin",
+    "echogenic": "dinov3",
+    "fan shaped": "swin",
+    "globular": "dinov3",
+    "interupted jz": "swin",
+    "irregular jz": "dinov3",
+    "myometrial cysts": "swin"
+}
+
 musa_to_class = {
-    "asymmetrical": "max", 
-    "echogenic": "independent", 
-    "fan shaped": "independent", 
-    "globular": "mean",
+    "asymmetrical": "independent",
+    "echogenic": "max",
+    "fan shaped": "independent",
+    "globular": "max",
     "interupted jz": "mean",
-    "irregular jz": "independent", 
-    "myometrial cysts": "independent", 
+    "irregular jz": "mean",
+    "myometrial cysts": "max"
 }
 
 
 def get_cleaned_test_auc_and_std(musa, model):
     if model == "Frozen ViT":
-        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test_cleaned/logistic_regression/dinov3/{musa}/{musa_to_class[musa]}/view_{musa_to_view[musa]}/{musa_to_n[musa]}_middle_slices/metrics.csv"
+        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test_cleaned/logistic_regression/{musa_to_extractor[musa]}/{musa}/{musa_to_class[musa]}/view_{musa_to_view[musa]}/{musa_to_n[musa]}_middle_slices/metrics.csv"
         df = pd.read_csv(path)
         return df["Mean AUC"].iloc[0], df["Std AUC"].iloc[0]
     elif model == "MIL":
-        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test_cleaned/attention_mil/dinov3/{musa}/{musa_to_view[musa]}/{musa_to_n[musa]}_middle_leave_out_None/cv_summary.csv"
+        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test_cleaned/attention_mil/{musa_to_extractor[musa]}/{musa}/{musa_to_view[musa]}/{musa_to_n[musa]}_middle_leave_out_None/cv_summary.csv"
         df = pd.read_csv(path)
         return df["mean_roc_auc"].iloc[0], df["std_roc_auc"].iloc[0]
     elif model == "3D ResNet":
@@ -79,11 +90,11 @@ def get_cleaned_test_auc_and_std(musa, model):
     
 def get_test_auc_and_std(musa, model):
     if model == "Frozen ViT":
-        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test/logistic_regression/dinov3/{musa}/{musa_to_class[musa]}/view_{musa_to_view[musa]}/{musa_to_n[musa]}_middle_slices/metrics.csv"
+        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test/logistic_regression/{musa_to_extractor[musa]}/{musa}/{musa_to_class[musa]}/view_{musa_to_view[musa]}/{musa_to_n[musa]}_middle_slices/metrics.csv"
         df = pd.read_csv(path)
         return df["Mean AUC"].iloc[0], df["Std AUC"].iloc[0]
     elif model == "MIL":
-        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test/attention_mil/dinov3/{musa}/{musa_to_view[musa]}/{musa_to_n[musa]}_middle/cv_summary.csv"
+        path = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results_test/attention_mil/{musa_to_extractor[musa]}/{musa}/{musa_to_view[musa]}/{musa_to_n[musa]}_middle/cv_summary.csv"
         df = pd.read_csv(path)
         return df["mean_roc_auc"].iloc[0], df["std_roc_auc"].iloc[0]
     elif model == "3D ResNet":
@@ -204,7 +215,7 @@ ax.legend(
 
 plt.tight_layout()
 plt.savefig(
-    "result_plots/test/test_vs_cleaned_test_auc.png",
+    "result_plots/test/test_vs_cleaned_test_auc2.png",
     bbox_inches="tight"
 )
 plt.show()

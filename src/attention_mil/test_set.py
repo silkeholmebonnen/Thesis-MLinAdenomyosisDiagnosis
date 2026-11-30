@@ -22,20 +22,44 @@ def exclude_patient(valid_selected, labels, patient_ids, image_ids, exclude_id):
 
     return valid_selected, labels, patient_ids, image_ids
 
+musa_to_view = {
+    "asymmetrical": 1, 
+    "echogenic": 2, 
+    "fan shaped": 1, 
+    "globular": 1,
+    "interupted jz": 2,
+    "irregular jz": 2, 
+    "myometrial cysts": 1
+}
+
+musa_to_n = {
+    "asymmetrical": 100, 
+    "echogenic": 200, 
+    "fan shaped": 200, 
+    "globular": 300,
+    "interupted jz": 100,
+    "irregular jz": 300, 
+    "myometrial cysts": 100,
+}
 
 def test(args):
+
+    view = musa_to_view[args.musa]
+
+    n_slices = musa_to_n[args.musa]
 
     feature_path = (
         "/dcai/projects/cu_0014/data/copl/ultrasound_ml/"
         f"preextracted_features/{args.feature_ex_model}"
-        f"_view{args.view}_features_all.npz"
+        f"_view{view}_features_all.npz"
     )
 
     features, labels, patient_ids, image_ids = get_data_n_slices(
         feature_path,
-        args.n_slices,
+        n_slices,
         development=False,
-        which=args.which_slices
+        which=args.which_slices,
+        incl_dup="True"
     )
 
     print(f"Number of scans: {len(image_ids)}")
@@ -86,7 +110,7 @@ def test(args):
     # Load trained model
     device = torch.device("cuda")
 
-    base_checkpoint = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results/attention_mil/{args.feature_ex_model}/{args.musa}/{args.view}/{args.n_slices}_{args.which_slices}/hidden_dim_16"
+    base_checkpoint = f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results/attention_mil/{args.feature_ex_model}/{args.musa}/{view}/{n_slices}_{args.which_slices}/hidden_dim_16"
 
     auc_scores = []
     all_predictions = []
@@ -136,7 +160,7 @@ def test(args):
     mean_auc = np.mean(auc_scores)
     std_auc = np.std(auc_scores, ddof=1)
 
-    output_dir = Path(args.output_dir) / args.feature_ex_model / args.musa / str(args.view) / f"{args.n_slices}_{args.which_slices}_leave_out_{args.leave_out_patient_id}"
+    output_dir = Path(args.output_dir) / args.feature_ex_model / args.musa / str(view) / f"{n_slices}_{args.which_slices}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Save posterior probabilities
@@ -174,16 +198,6 @@ if __name__ == "__main__":
         default="dinov3"
     )
     parser.add_argument(
-        "--n_slices",
-        type=int,
-        default=200
-    )
-    parser.add_argument(
-        "--view",
-        type=int,
-        default=1
-    )
-    parser.add_argument(
         "--which_slices",
         type=str,
         default="middle"
@@ -201,7 +215,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="results_test_cleaned/attention_mil"
+        default="results_test/attention_mil"
     )
     parser.add_argument('--leave_out_patient_id', type=str, default=None)
 

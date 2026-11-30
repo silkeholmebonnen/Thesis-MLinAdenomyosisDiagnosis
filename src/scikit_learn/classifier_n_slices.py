@@ -152,6 +152,7 @@ def train_classifier(feature_type, musa_feature, classification_model, feature_e
     features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n, which=which_slices)
     features, labels, patient_ids, image_ids = include_data_from_hospital(hospital, features, labels, patient_ids, image_ids)
 
+    print(f"Number of images: {len(image_ids)}")
 
     if feature_type == "mean":
         features = features.mean(axis=1)
@@ -171,6 +172,7 @@ def train_classifier(feature_type, musa_feature, classification_model, feature_e
     print(f"Hospital: {hospital}")
     print(f"Feature path: {feature_path}")
     print(f"Number of slices: {n}")
+
 
     out_dir = f"results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/hospital_{hospital}/{n}_{which_slices}_slices_with_hyper_tuning"
     # out_dir = f"results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
@@ -210,19 +212,73 @@ def main():
                         help='stacked, mean, max, stack10')
     parser.add_argument('--classification_model', type=str, required=True,
                         help='random_forest, logistic_regression')
-    parser.add_argument('--view', type=int, default=1,
-                        help='0,1,2')
     parser.add_argument('--hospital', type=str, default="all",
                         help='hvidovre, hillerd, herlev, odense')
-    parser.add_argument('--n_slices', type=int, default=200)
-    parser.add_argument('--which_slices', type=str, default="middle",
-                        help='middle, spread_80p, spread_full')
-    parser.add_argument('--rf_max_depth', type=int, default=10)
-    parser.add_argument('--rf_min_sample_leaf', type=int, default=10)
-    parser.add_argument('--log_res_c', type=float, default=1)
     args = parser.parse_args()
 
-    train_classifier(args.feature_type, args.musa_feature, args.classification_model, args.feature_ex_model, args.view, args.rf_max_depth, args.rf_min_sample_leaf, args.log_res_c, hospital=args.hospital, n=args.n_slices, which_slices=args.which_slices)
+    
+    musa_to_view = {
+        "asymmetrical": 1, 
+        "echogenic": 2, 
+        "fan shaped": 1, 
+        "globular": 1,
+        "interupted jz": 2,
+        "irregular jz": 2, 
+        "myometrial cysts": 1
+    }
+
+    musa_to_n = {
+        "asymmetrical": 100, 
+        "echogenic": 200, 
+        "fan shaped": 200, 
+        "globular": 300,
+        "interupted jz": 100,
+        "irregular jz": 300, 
+        "myometrial cysts": 100,
+    }
+
+    musa_feature_type_to_log_res_c = {
+        "asymmetrical": {
+            "independent": 0.1,
+            "max": 1,
+            "mean": 1
+        }, 
+        "echogenic": {
+            "independent": 0.1,
+            "max": 0.1,
+            "mean": 10
+        }, 
+        "fan shaped": {
+            "independent": 100,
+            "max": 0.1,
+            "mean": 0.1
+        }, 
+        "globular": {
+            "independent": 0.001,
+            "max": 1,
+            "mean": 1
+        }, 
+        "interupted jz": {
+            "independent": 0.1,
+            "max": 1,
+            "mean": 10
+        }, 
+        "irregular jz": {
+            "independent": 0.01,
+            "max": 0.1,
+            "mean": 1
+        }, 
+        "myometrial cysts": {
+            "independent": 0.1,
+            "max": 0.1,
+            "mean": 10
+        }
+    }
+
+    musa = args.musa_feature
+    feature_type = args.feature_type
+
+    train_classifier(feature_type, musa, args.classification_model, args.feature_ex_model, musa_to_view[musa], 10, 10, musa_feature_type_to_log_res_c[musa][feature_type], hospital=args.hospital, n=musa_to_n[musa], which_slices="middle")
 
 
 if __name__=="__main__":

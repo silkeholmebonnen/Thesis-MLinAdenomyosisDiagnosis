@@ -199,3 +199,38 @@ prevalence.to_csv(
     index=False
 )
 
+dev_clean = dev.merge(
+    volume_hashes[["image_id", "hash"]],
+    on="image_id",
+    how="left",
+    validate="one_to_one"
+)
+
+# Calculate prevalence in cleaned test set
+prevalence = pd.DataFrame({
+    "MUSA feature": musa_features,
+    "Positive scans": [
+        (dev_clean[feature] == 1).sum()
+        for feature in musa_features
+    ],
+    "Total scans": [
+        dev_clean[feature].notna().sum()
+        for feature in musa_features
+    ],
+    "Prevalence (%)": [
+        dev_clean[feature].mean() * 100
+        for feature in musa_features
+    ]
+})
+
+prevalence["Prevalence (%)"] = prevalence["Prevalence (%)"].round(1)
+
+print(f"\nCleaned dev set: {len(dev_clean)} scans")
+print(prevalence.to_string(index=False))
+
+# Save results
+prevalence.to_csv(
+    OUTPUT_DIR / "test_prevalence_clean.csv",
+    index=False
+)
+

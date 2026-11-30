@@ -7,13 +7,14 @@ MAPPING_FILE = '/dcai/projects/cu_0014/data/copl/ultrasound_ml/images_with_label
 LABEL_COL = ['myometrial cysts','hyperechogenic','echogenic','globular','asymmetrical','fan shaped','irregular jz','interupted jz']
 NII_PATH = '/dcai/projects/cu_0014/data/copl/ultrasound_ml/kretz/nifti_kretz_converted2'
 TEST_PATH = '/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results/duplicates/test_image_ids_final_clean.csv'
+TEST_PATH_DUP = "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/data/test_image_ids.csv"
 
 # Version 1
 def get_data(data_type, feature_filepath, subset="dev"):
     data = np.load(feature_filepath)
 
     test_reserved_img_ids = np.genfromtxt(
-        TEST_PATH,
+        TEST_PATH_DUP,
         skip_header=1
     )
 
@@ -75,7 +76,7 @@ def get_data_all_slices(feature_filepath, development=True):
     offsets = data["offsets"]
 
     test_reserved_img_ids = np.genfromtxt(
-        TEST_PATH,
+        TEST_PATH_DUP,
         skip_header=1
     )
 
@@ -113,7 +114,7 @@ def get_data_all_slices(feature_filepath, development=True):
     return features_by_image, labels, patient_ids, image_ids, lengths
 
 # Version 2
-def get_data_n_slices(feature_filepath, n, development=True, which="middle"):
+def get_data_n_slices(feature_filepath, n, development=True, which="middle", incl_dup="True"):
     data = np.load(feature_filepath)
 
     all_image_ids = data["image_ids"]
@@ -122,10 +123,16 @@ def get_data_n_slices(feature_filepath, n, development=True, which="middle"):
     flat = data["stacked_flat"]
     offsets = data["offsets"]
 
-    test_reserved_img_ids = np.genfromtxt(
-        TEST_PATH,
-        skip_header=1
-    )
+    if incl_dup == "True":
+        test_reserved_img_ids = np.genfromtxt(
+            TEST_PATH_DUP,
+            skip_header=1
+        )
+    else:
+        test_reserved_img_ids = np.genfromtxt(
+            TEST_PATH,
+            skip_header=1
+        )
 
     mapping = pd.read_csv(MAPPING_FILE).dropna(subset=LABEL_COL)
 
@@ -195,8 +202,8 @@ def spread_n_slices_middle(features, n):
 
 def find_nii_path(image_id, nii_base_path):
     """Find NIfTI file containing zero-padded image_id in its filename."""
-    # Zero-pad to 6 digits (matching filename pattern)
-    img_id_str = str(image_id).zfill(6)
+    # Zero-pad to 8 digits (matching filename pattern)
+    img_id_str = str(image_id).zfill(8)
     # List all .nii files in the directory
     for fname in os.listdir(nii_base_path):
         if fname.endswith('.nii.gz') and img_id_str in fname:
@@ -204,12 +211,18 @@ def find_nii_path(image_id, nii_base_path):
     return None
 
 
-def get_data_paths(development=True):
+def get_data_paths(development=True, dedup=True):
 
-    test_reserved_img_ids = np.genfromtxt(
-        TEST_PATH,
-        skip_header=1
-    )
+    if dedup == True:
+        test_reserved_img_ids = np.genfromtxt(
+            TEST_PATH,
+            skip_header=1
+        )
+    else:
+        test_reserved_img_ids = np.genfromtxt(
+            TEST_PATH_DUP,
+            skip_header=1
+        )
 
     mapping = pd.read_csv(MAPPING_FILE).dropna(subset=LABEL_COL)
 

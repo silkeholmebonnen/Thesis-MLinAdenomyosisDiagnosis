@@ -1,77 +1,82 @@
-
 import pandas as pd
-import numpy as np
-from pathlib import Path
 from src.utils import get_data
+import json
+import operator
+import numpy as np
 
-meta_data_path = (
-    "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/"
-    "masterthesis_silke/data/meta_data.tsv"
-)
+target = "irregular jz"
+LABEL_COL = ['myometrial cysts','hyperechogenic','echogenic','globular','asymmetrical','fan shaped','irregular jz','interupted jz']
 
-features_path = (
-    "/dcai/projects/cu_0014/data/copl/ultrasound_ml/"
-    "preextracted_features/dinov3_view1_features_v1.npz"
-)
+extra_meta = '/dcai/projects/cu_0014/data/copl/ultrasound_ml/kretz/nrrds_ketz_converted'
 
+meta_data_path = "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/data/meta_data.tsv"
 meta_data_df = pd.read_csv(meta_data_path, sep="\t")
 
-features, labels, patient_ids, image_ids = get_data(
-    "stacked", features_path, subset="all"
-)
+print(f"min age: {min(meta_data_df['merged_maternal_age_at_inclusion'])}")
+print(f"max age: {max(meta_data_df['merged_maternal_age_at_inclusion'])}")
+print(f"mean age: {meta_data_df['merged_maternal_age_at_inclusion'].mean()}")
 
-dev_data = pd.DataFrame({
-    "image_id": image_ids,
-    "record_id": patient_ids
-})
+features, labels, patient_ids, image_ids = get_data("stacked", "/dcai/projects/cu_0014/data/copl/ultrasound_ml/preextracted_features/dinov3_view1_features_v1.npz", subset="all")
 
-merged_meta = dev_data.merge(
-    meta_data_df,
-    how="left",
-    on="record_id",
-    validate="many_to_one"
-)
+print(features[0].min())
+print(features[0].max())
 
-numeric_cols = [
-    ("merged_maternal_age_at_inclusion", "Age"),
-    ("merged_maternal_bmi", "BMI"),
-    ("bl_para", "Parity"),
-    ("bl_number_loss_new", "Previous losses")
-]
 
-rows = []
+data = {
+    'image_id': image_ids,
+    'record_id': patient_ids
+}
+dev_data = pd.DataFrame(data)
 
-for col_name, readable in numeric_cols:
-    values = pd.to_numeric(
-        merged_meta[col_name], errors="coerce"
-    ).dropna()
+merged_meta = dev_data.merge(meta_data_df[['record_id', 'redcap_data_access_group']], how='left', on='record_id')
 
-    median = values.median()
-    q1 = values.quantile(0.25)
-    q3 = values.quantile(0.75)
-    avg = values.mean()
-    min = values.min()
-    max = values.max()
 
-    rows.append({
-        "Variable": readable,
-        "N": len(values),
-        "Median": round(median, 1),
-        "Mean": round(avg, 1),
-        "Min": round(min, 1),
-        "Max": round(max, 1),
-        "Q1": round(q1, 1),
-        "Q3": round(q3, 1),
-        "Median (IQR)": f"{median:.1f} ({q1:.1f}–{q3:.1f})"
-    })
+hospitals = ["hvidovre", "hillerd", "herlev", "odense"]
+for h in hospitals:
+    hosp = merged_meta[merged_meta["redcap_data_access_group"] == h]
+    print(f"{h} shape: {hosp.shape}")
 
-date_cols = ["date_followup","incl_date"]
+    probes = []
+    for inst in hosp['image_id']:
+        inst = str(inst).zfill(8)
+        path = f"{extra_meta}/{inst}_meta.json"
+        with open(path, "r") as file:
+            meta_json = json.load(file)
+            probe = meta_json["acquisition"]["probe"]
+            probes.append(probe)
 
-df = pd.DataFrame(rows)
+    print(f"Hospital {h} used these probes: ")
+    for p in set(probes):
+        print(f"Probe: {p}")
+        print(f"Count: {operator.countOf(probes, p)}")
 
-output_path = Path("results/meta/char_table.csv")
-output_path.parent.mkdir(parents=True, exist_ok=True)
+# depth = []
+# frame_rate = []
+# mi_index = []
+# present = []
+# probes = []
+# software = []
+# thermal = []
+# for i in image_ids:
+#     inst = str(i).zfill(8)
+#     path = f"{extra_meta}/{inst}_meta.json"
+#     with open(path, "r") as file:
+#         meta_json = json.load(file)
+#         depth.append(meta_json["acquisition"]["depth_label"])
+#         frame_rate.append(meta_json["acquisition"]["frame_rate_hz"])
+#         mi_index.append(meta_json["acquisition"]["mechanical_index"])
+#         present.append(meta_json["acquisition"]["preset"])
+#         probes.append(meta_json["acquisition"]["probe"])
+#         software.append(meta_json["acquisition"]["software"])
+#         thermal.append(meta_json["acquisition"]["thermal_index"])
 
-df.to_csv(output_path, index=False)
 
-print(df)
+# merged_meta.insert(3, "probe", probes)
+# merged_meta.insert(4, "software", software)
+# merged_meta.insert(5, "thermal_index", thermal)
+# merged_meta.insert(6, "depth_label", depth)
+# merged_meta.insert(7, "frame_rate_hz", frame_rate)
+# merged_meta.insert(8, "mechanical_index", mi_index)
+# merged_meta.insert(9, "preset", present)
+
+# merged_meta.to_csv('data/meta_data_short.csv')
