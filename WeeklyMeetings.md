@@ -1,5 +1,6 @@
 # Silke's Weekly Meeting Notes
 
+- [8 December 2026](#date-8-december-2026)
 - [1 December 2026](#date-1-december-2026)
 - [26 November 2026](#date-26-november-2026)
 - [10 November 2026](#date-10-november-2026)
@@ -11,6 +12,39 @@
 - [10 September 2026](#date-10-september-2026)
 - [1 September 2026](#date-1-september-2026)
 - [Template](#date-template)
+
+## Date: 8 December 2026
+
+#### What did you achieve?
+
+- Rewrote the introduction
+- I added the background section to describe adenomyosis.
+- Other changes based on your feedback
+
+#### What did you struggle with?
+
+- It is hard to clearly define the problem
+
+#### What would you like to work on next week?
+
+- Trying to train the best models for each musa feature on the de-duplicated dataset, to see how much it changes
+- Keep writing
+
+#### Where do you need help from Veronika?
+
+- Is the split between intro, background and related work as you would expect?
+- Now I included accuracy and sensitivity as the performance scores from the other papers in the related work section? The scores that they both report in their papers are sensitivity, accuracy and F1 score
+- Do you want to take a quick look at the intro?
+- David said that dataset characteristics is a part of the results, but you disagree?
+
+
+#### Any other topics
+
+This space is yours to add to as needed.
+
+#### Meeting agreements
+
+- Replace with what you agreed on in the meeting
 
 ## Date: 1 December 2026
 
