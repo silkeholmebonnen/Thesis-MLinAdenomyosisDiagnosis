@@ -36,6 +36,13 @@
 - Now I included accuracy and sensitivity as the performance scores from the other papers in the related work section? The scores that they both report in their papers are sensitivity, accuracy and F1 score
 - Do you want to take a quick look at the intro?
 - David said that dataset characteristics is a part of the results, but you disagree?
+- Methods structure
+    - Dataset
+    - Experimental Overview
+    - CNN
+    - ViT
+    - Experimental Design (same structure as the results, explaining each experiment)
+- scikit learn and pytorch lightning in references?
 
 
 #### Any other topics
