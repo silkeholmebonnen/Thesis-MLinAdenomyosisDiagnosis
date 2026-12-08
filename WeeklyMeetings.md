@@ -43,6 +43,7 @@
     - ViT
     - Experimental Design (same structure as the results, explaining each experiment)
 - scikit learn and pytorch lightning in references?
+- Is annotation section in the discussion more clear now?
 
 
 #### Any other topics
