@@ -2,12 +2,24 @@
 import numpy as np
 import pandas as pd
 import os
+from pathlib import Path
 
-MAPPING_FILE = '/dcai/projects/cu_0014/data/copl/ultrasound_ml/images_with_labels_nov25.csv'
+# Repo root, so paths work regardless of the working directory
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+MAPPING_FILE = REPO_ROOT / 'data/annotations/random_annotations.csv'
 LABEL_COL = ['myometrial cysts','hyperechogenic','echogenic','globular','asymmetrical','fan shaped','irregular jz','interupted jz']
-NII_PATH = '/dcai/projects/cu_0014/data/copl/ultrasound_ml/kretz/nifti_kretz_converted2'
-TEST_PATH = '/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results/duplicates/test_image_ids_final_clean.csv'
-TEST_PATH_DUP = "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/data/test_image_ids.csv"
+NII_PATH = REPO_ROOT / 'data/volumes'
+FEATURE_DIR = REPO_ROOT / 'data/features'
+# In the thesis, TEST_PATH had duplicate scans removed and TEST_PATH_DUP did not.
+# The demo data has no duplicates, so both point to the same file.
+TEST_PATH = REPO_ROOT / 'data/annotations/test_image_ids.csv'
+TEST_PATH_DUP = REPO_ROOT / 'data/annotations/test_image_ids.csv'
+
+
+def get_feature_path(feature_ex_model, view):
+    """Path of the .npz written by src/feature_extraction/extract_features_all.py."""
+    return FEATURE_DIR / f"{feature_ex_model}_view{view}_features_all.npz"
 
 # Version 1
 def get_data(data_type, feature_filepath, subset="dev"):
