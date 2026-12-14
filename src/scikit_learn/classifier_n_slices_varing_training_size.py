@@ -7,7 +7,7 @@ from sklearn.metrics import roc_auc_score
 import joblib
 
 import time
-from src.utils import get_data_n_slices
+from src.utils import get_data_n_slices, get_feature_path
 import numpy as np
 import argparse
 
@@ -196,7 +196,7 @@ def run_cross_val(feature_ex_model, classification_model, features, labels, grou
 
 
 def train_classifier(feature_type, musa_feature, classification_model, feature_ex_model, view, rf_max_depth=15, store_metrics=True, store_posteriers=True, store_meta=True, hospital="all", n=200):
-    feature_path = f"/dcai/projects/cu_0014/data/copl/ultrasound_ml/preextracted_features/{feature_ex_model}_view{view}_features_all.npz"
+    feature_path = get_feature_path(feature_ex_model, view)
     features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n)
 
     if feature_type == "mean":

@@ -3,7 +3,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 import joblib
 
-from src.utils import get_data_n_slices
+from src.utils import get_data_n_slices, get_feature_path
 import numpy as np
 import argparse
 
@@ -39,8 +39,9 @@ def store_meta_data(out_dir, feature_ex_model, classification_model, feature_typ
 
 def run_test_set(feature_ex_model, classification_model, musa_feature, feature_type, n, view, which_slices, incl_dup):
 
-    feature_path = f"/dcai/projects/cu_0014/data/copl/ultrasound_ml/preextracted_features/{feature_ex_model}_view{view}_features_all.npz"
-    base_model_filename = f'/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/hospital_all/{n}_{which_slices}_slices_with_hyper_tuning'
+    feature_path = get_feature_path(feature_ex_model, view)
+    # Models saved by classifier_n_slices.py (run from the repo root)
+    base_model_filename = f'results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/hospital_all/{n}_{which_slices}_slices_with_hyper_tuning'
     features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n, which=which_slices, development=False, incl_dup=incl_dup)
 
     print(f"Number of scans: {len(image_ids)}")

@@ -9,7 +9,7 @@ from sklearn.metrics import roc_auc_score, brier_score_loss
 import joblib
 
 import time
-from src.utils import get_data_n_slices
+from src.utils import get_data_n_slices, get_feature_path
 import numpy as np
 import argparse
 
@@ -68,6 +68,10 @@ def store_meta_data(out_dir, feature_ex_model, classification_model, feature_typ
 
 
 def include_data_from_hospital(hospital, features, labels, patient_ids, image_ids):
+    # Hospital metadata only exists for the thesis data, not for the demo data
+    if hospital == "all":
+        return features, labels, patient_ids, image_ids
+
     meta_data_path = "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/masterthesis_silke/data/meta_data.tsv"
     meta_data_df = pd.read_csv(meta_data_path, sep="\t")
 
@@ -148,7 +152,7 @@ def run_cross_val(out_dir, feature_ex_model, classification_model, features, lab
     return validation_auc_per_fold, train_auc_per_fold, validation_brier_per_fold, train_brier_per_fold
 
 def train_classifier(feature_type, musa_feature, classification_model, feature_ex_model, view, rf_max_depth, rf_min_sample_leaf, log_res_c, store_metrics=True, store_posteriers=True, store_meta=True, hospital="all", n=200, which_slices="middle"):
-    feature_path = f"/dcai/projects/cu_0014/data/copl/ultrasound_ml/preextracted_features/{feature_ex_model}_view{view}_features_all.npz"
+    feature_path = get_feature_path(feature_ex_model, view)
     features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n, which=which_slices)
     features, labels, patient_ids, image_ids = include_data_from_hospital(hospital, features, labels, patient_ids, image_ids)
 

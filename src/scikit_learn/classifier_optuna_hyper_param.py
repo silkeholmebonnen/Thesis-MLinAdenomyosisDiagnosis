@@ -3,7 +3,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.metrics import roc_auc_score
 
-from src.utils import get_data_n_slices
+from src.utils import get_data_n_slices, get_feature_path
 import numpy as np
 import argparse
 import optuna
@@ -45,7 +45,7 @@ def objective(trial: optuna.Trial, feature_type, musa_feature, classification_mo
             max_iter=1000
         )
 
-    feature_path = f"/dcai/projects/cu_0014/data/copl/ultrasound_ml/preextracted_features/{feature_ex_model}_view{view}_features_all.npz"
+    feature_path = get_feature_path(feature_ex_model, view)
     features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n_slices, which=which_slices)
     
     if feature_type == "mean":
