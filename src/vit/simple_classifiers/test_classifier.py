@@ -1,17 +1,19 @@
+import argparse
 from pathlib import Path
+
+import joblib
+import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
-import joblib
 
 from src.utils import get_data_n_slices, get_feature_path
-import numpy as np
-import argparse
+
 
 def store_posteriers(out_dir, test_posteriers, labels, image_ids, i):
     test_pos_and_labels = {}
     test_pos_and_labels.update({"image_ids": image_ids})
-    test_pos_and_labels.update({"true": labels}) 
-    test_pos_and_labels.update({"predicted prob": test_posteriers}) 
+    test_pos_and_labels.update({"true": labels})
+    test_pos_and_labels.update({"predicted prob": test_posteriers})
     outdir = Path(f"{out_dir}/{i}/posterier")
     outdir.mkdir(parents=True, exist_ok=True)
     test_df = pd.DataFrame(test_pos_and_labels)
@@ -22,11 +24,17 @@ def store_dev_metrics(out_dir, test_auc_per_fold):
 
     val_outdir = Path(f"{out_dir}")
     val_outdir.mkdir(parents=True, exist_ok=True)
-    val = {"Mean AUC": [np.mean(test_auc_per_fold)], "Std AUC": [np.std(test_auc_per_fold)]}
+    val = {
+        "Mean AUC": [np.mean(test_auc_per_fold)],
+        "Std AUC": [np.std(test_auc_per_fold)],
+    }
     val_df = pd.DataFrame(val)
     val_df.to_csv(f"{val_outdir}/metrics.csv")
 
-def store_meta_data(out_dir, feature_ex_model, classification_model, feature_type, view, musa):
+
+def store_meta_data(
+    out_dir, feature_ex_model, classification_model, feature_type, view, musa
+):
 
     outdir = Path(out_dir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -37,16 +45,26 @@ def store_meta_data(out_dir, feature_ex_model, classification_model, feature_typ
         f.write(f"View: {view}\n")
         f.write(f"MUSA: {musa}\n")
 
-def run_test_set(feature_ex_model, classification_model, musa_feature, feature_type, n, view, which_slices, incl_dup):
+
+def run_test_set(
+    feature_ex_model,
+    classification_model,
+    musa_feature,
+    feature_type,
+    n,
+    view,
+    which_slices,
+):
 
     feature_path = get_feature_path(feature_ex_model, view)
     # Models saved by classifier_n_slices.py (run from the repo root)
-    base_model_filename = f'results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/hospital_all/{n}_{which_slices}_slices_with_hyper_tuning'
-    features, labels, patient_ids, image_ids = get_data_n_slices(feature_path, n, which=which_slices, development=False, incl_dup=incl_dup)
+    base_model_filename = f"results/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/hospital_all/{n}_{which_slices}_slices_with_hyper_tuning"
+    features, labels, patient_ids, image_ids = get_data_n_slices(
+        feature_path, n, which=which_slices, development=False, incl_dup=False
+    )
 
     print(f"Number of scans: {len(image_ids)}")
     print(f"Number of unique patients: {len(np.unique(patient_ids))}")
-    print(f"include duplicates: {incl_dup}")
     print(base_model_filename)
 
     if feature_type == "mean":
@@ -55,7 +73,7 @@ def run_test_set(feature_ex_model, classification_model, musa_feature, feature_t
         features = features.max(axis=1)
     else:
         entries = features.shape[0]
-        features = np.reshape(features, (entries*n, 768))
+        features = np.reshape(features, (entries * n, 768))
         patient_ids = np.repeat(patient_ids, n)
         image_ids = np.repeat(image_ids, n)
         labels = labels.iloc[np.repeat(np.arange(len(labels)), n)]
@@ -70,23 +88,23 @@ def run_test_set(feature_ex_model, classification_model, musa_feature, feature_t
     print(f"Number of slices: {n}")
     print(f"Musa feature: {musa_feature}")
 
+    out_dir = f"results_test_cleaned/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
 
-    if incl_dup == "False":
-        out_dir = f"results_test_cleaned/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
-    else:
-        out_dir = f"results_test/{classification_model}/{feature_ex_model}/{musa_feature}/{feature_type}/view_{view}/{n}_{which_slices}_slices"
-
-
-    store_meta_data(out_dir, feature_ex_model, classification_model, feature_type, view, musa_feature)
+    store_meta_data(
+        out_dir,
+        feature_ex_model,
+        classification_model,
+        feature_type,
+        view,
+        musa_feature,
+    )
     auc_per_fold = []
 
-    for i in range(0, 5):
-
-        
+    for i in range(5):
         model_filename = f"{base_model_filename}/{i}/model.joblib"
         loaded_model_joblib = joblib.load(model_filename)
 
-        test_posteriers = loaded_model_joblib.predict_proba(features)[:,1]
+        test_posteriers = loaded_model_joblib.predict_proba(features)[:, 1]
 
         store_posteriers(out_dir, test_posteriers, labels, image_ids, i)
 
@@ -98,56 +116,76 @@ def run_test_set(feature_ex_model, classification_model, musa_feature, feature_t
             agg_test_posteriers = test_posteriers
 
         auc_per_fold.append(roc_auc_score(agg_labels, agg_test_posteriers))
-    
+
     store_dev_metrics(out_dir, auc_per_fold)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--feature_ex_model', type=str, required=True,
-                        help='Model name to extract features from (usf-mae,dinov3)')
-    parser.add_argument('--musa_feature', type=str, required=True,
-                        help='Musa feature to predict, or all, or selected')
-    parser.add_argument('--classification_model', type=str, required=True,
-                        help='random_forest, logistic_regression')
-    parser.add_argument('--incl_dup', type=str, default="False")
-    parser.add_argument('--feature_type', type=str, default="independent")
+    parser.add_argument(
+        "--feature_ex_model",
+        type=str,
+        required=True,
+        help="Model name to extract features from (usf-mae,dinov3)",
+    )
+    parser.add_argument(
+        "--musa_feature",
+        type=str,
+        required=True,
+        help="Musa feature to predict, or all, or selected",
+    )
+    parser.add_argument(
+        "--classification_model",
+        type=str,
+        required=True,
+        help="random_forest, logistic_regression",
+    )
+    parser.add_argument("--feature_type", type=str, default="independent")
 
     args = parser.parse_args()
 
     musa_to_view = {
-        "asymmetrical": 1, 
-        "echogenic": 2, 
-        "fan shaped": 1, 
+        "asymmetrical": 1,
+        "echogenic": 2,
+        "fan shaped": 1,
         "globular": 1,
         "interupted jz": 2,
-        "irregular jz": 2, 
-        "myometrial cysts": 1
+        "irregular jz": 2,
+        "myometrial cysts": 1,
     }
 
     musa_to_n = {
-        "asymmetrical": 100, 
-        "echogenic": 200, 
-        "fan shaped": 200, 
+        "asymmetrical": 100,
+        "echogenic": 200,
+        "fan shaped": 200,
         "globular": 300,
         "interupted jz": 100,
-        "irregular jz": 300, 
+        "irregular jz": 300,
         "myometrial cysts": 100,
     }
 
     # musa_to_class = {
-    #     "asymmetrical": "max", 
-    #     "echogenic": "independent", 
-    #     "fan shaped": "independent", 
+    #     "asymmetrical": "max",
+    #     "echogenic": "independent",
+    #     "fan shaped": "independent",
     #     "globular": "mean",
     #     "interupted jz": "mean",
-    #     "irregular jz": "independent", 
-    #     "myometrial cysts": "independent", 
+    #     "irregular jz": "independent",
+    #     "myometrial cysts": "independent",
     # }
 
     musa = args.musa_feature
 
-    run_test_set(args.feature_ex_model, args.classification_model, musa, args.feature_type, musa_to_n[musa], musa_to_view[musa], "middle", args.incl_dup)
+    run_test_set(
+        args.feature_ex_model,
+        args.classification_model,
+        musa,
+        args.feature_type,
+        musa_to_n[musa],
+        musa_to_view[musa],
+        "middle",
+    )
 
-if __name__=="__main__":
+
+if __name__ == "__main__":
     main()
