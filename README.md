@@ -1,7 +1,7 @@
 # Thesis - ML in Adenomyosis Diagnosis
 
 This is a thesis taking place at the IT University of Copenhagen in the fall of 2026. The thesis investigates classification of the Morphological Uterus Sonographic Assessment (MUSA) features associated with adenomyosis in 3D ultrasound volumes of the uterus. The thesis compares two kinds of models: 3D ResNets pretrained on medical volumes (MedicalNet) and 2D vision transformers (DINOv3, USF-MAE, Swin, UltraSam). The 2D vision transformers are used as frozen feature extractors. Both Multiple Instance Learning (MIL) and simple classification approaches are explored.
-The code is in `src/`, where the 3D ResNet code is located in `src/resnet/` and the 2D vision transformer code is located in `src/vit/`, with the simple classification code in `src/vit/scikit_learn/`, and the MIL code in `src/vit/attention_mil/`.
+The code is in `src/`, where the 3D ResNet code is located in `src/resnet/` and the 2D vision transformer code is located in `src/vit/`, with the simple classification code in `src/vit/simple_classifiers/`, and the MIL code in `src/vit/attention_mil/`.
 
 The experiments were originally run on the Gefion supercomputer, but the code in `src/vit/`, `src/resnet/` and `src/utils/utils.py` has been modified to run on a laptop with an Apple M3 chip. The rest of the code has not been modified (see [Code that has not been adapted](#code-that-has-not-been-adapted)).
 
