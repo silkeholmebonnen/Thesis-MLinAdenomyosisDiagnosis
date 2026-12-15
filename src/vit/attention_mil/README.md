@@ -14,5 +14,5 @@ All commands are run from the **root of the repository**.
 The scripts share these arguments:
 
 - `--feature_ex_model`: the feature extraction model (`dinov3`, `usf-mae`, `swin`)
-- `--musa_feature` (called `--musa` in `test_set.py`): `asymmetrical`, `echogenic`, `fan shaped`, `globular`, `interupted jz`, `irregular jz` or `myometrial cysts`. Wrap names with spaces in quotes, e.g. `"fan shaped"`.
+- `--musa_feature`: `asymmetrical`, `echogenic`, `fan shaped`, `globular`, `interupted jz`, `irregular jz` or `myometrial cysts`. Wrap names with spaces in quotes, e.g. `"fan shaped"`.
 - `--hidden_dim`: size of the hidden layer in the attention network. The thesis used 16. It must be the same in both scripts, because `test_set.py` uses it to find the trained models.

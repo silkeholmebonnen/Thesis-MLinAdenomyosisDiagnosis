@@ -45,9 +45,9 @@ musa_to_n = {
 
 def test(args):
 
-    view = musa_to_view[args.musa]
+    view = musa_to_view[args.musa_feature]
 
-    n_slices = musa_to_n[args.musa]
+    n_slices = musa_to_n[args.musa_feature]
 
     feature_path = get_feature_path(args.feature_ex_model, view)
 
@@ -63,7 +63,7 @@ def test(args):
     print(f"Number of unique patients: {len(np.unique(patient_ids))}")
 
     X = np.asarray(features, dtype=np.float32)
-    labels = labels[args.musa].to_numpy(dtype=np.float32)
+    labels = labels[args.musa_feature].to_numpy(dtype=np.float32)
 
     if X.ndim != 3:
         raise ValueError(f"Unexpected feature shape: {X.shape}")
@@ -92,7 +92,7 @@ def test(args):
     device = get_device()
 
     # Models saved by cross_validation.py (run from the repo root)
-    base_checkpoint = f"results/attention_mil/{args.feature_ex_model}/{args.musa}/{view}/{n_slices}_{args.which_slices}/hidden_dim_{args.hidden_dim}"
+    base_checkpoint = f"results/attention_mil/{args.feature_ex_model}/{args.musa_feature}/{view}/{n_slices}_{args.which_slices}/hidden_dim_{args.hidden_dim}"
 
     auc_scores = []
     all_predictions = []
@@ -141,7 +141,7 @@ def test(args):
     output_dir = (
         Path(args.output_dir)
         / args.feature_ex_model
-        / args.musa
+        / args.musa_feature
         / str(view)
         / f"{n_slices}_{args.which_slices}"
     )
@@ -166,7 +166,7 @@ if __name__ == "__main__":
 
     parser.add_argument("--feature_ex_model", type=str, default="dinov3")
     parser.add_argument("--which_slices", type=str, default="middle")
-    parser.add_argument("--musa", type=str, default="globular")
+    parser.add_argument("--musa_feature", type=str, default="globular")
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument(
         "--hidden_dim",
