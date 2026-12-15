@@ -1,7 +1,6 @@
-
-import torch
-import torch.nn as nn
 import pytorch_lightning as pl
+import torch
+from torch import nn
 
 
 class BinaryAttentionMIL(pl.LightningModule):
@@ -10,17 +9,15 @@ class BinaryAttentionMIL(pl.LightningModule):
         feature_dim=768,
         hidden_dim=128,
         lr=1e-3,
-        pos_weight=1.0, 
-        weight_decay=1e-2
+        pos_weight=1.0,
+        weight_decay=1e-2,
     ):
         super().__init__()
 
         self.save_hyperparameters()
 
         self.attention = nn.Sequential(
-            nn.Linear(feature_dim, hidden_dim),
-            nn.Tanh(),
-            nn.Linear(hidden_dim, 1)
+            nn.Linear(feature_dim, hidden_dim), nn.Tanh(), nn.Linear(hidden_dim, 1)
         )
 
         self.classifier = nn.Linear(feature_dim, 1)
@@ -59,7 +56,7 @@ class BinaryAttentionMIL(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             prog_bar=True,
-            batch_size=features.size(0)
+            batch_size=features.size(0),
         )
 
         return loss
@@ -78,7 +75,7 @@ class BinaryAttentionMIL(pl.LightningModule):
             on_step=False,
             on_epoch=True,
             prog_bar=True,
-            batch_size=features.size(0)
+            batch_size=features.size(0),
         )
 
         return loss
@@ -87,5 +84,5 @@ class BinaryAttentionMIL(pl.LightningModule):
         return torch.optim.AdamW(
             self.parameters(),
             lr=self.hparams.lr,
-            weight_decay=self.hparams.weight_decay
+            weight_decay=self.hparams.weight_decay,
         )

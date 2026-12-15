@@ -1,38 +1,33 @@
-
 import argparse
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import torch
 import pytorch_lightning as pl
-import matplotlib.pyplot as plt
-
-from torch.utils.data import TensorDataset, DataLoader
-from sklearn.model_selection import StratifiedGroupKFold
+import torch
 from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedGroupKFold
+from torch.utils.data import DataLoader, TensorDataset
 
-from src.utils import get_data_n_slices
-from src.attention_mil.train import train_model
+from src.utils import get_data_n_slices, get_device, get_feature_path
+from src.vit.attention_mil.train import train_model
 
 
 def make_loader(X, y, batch_size, shuffle):
     dataset = TensorDataset(
-        torch.tensor(X, dtype=torch.float32),
-        torch.tensor(y, dtype=torch.float32)
+        torch.tensor(X, dtype=torch.float32), torch.tensor(y, dtype=torch.float32)
     )
 
-    return DataLoader(
-        dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=30
-    )
+    # The features are already in memory, so loader worker processes only add
+    # overhead (the cluster used 30)
+    return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, num_workers=0)
 
 
 def predict(model, loader):
 
-    model = model.to("cuda")
+    device = get_device()
+    model = model.to(device)
     model.eval()
 
     probabilities = []
@@ -40,39 +35,37 @@ def predict(model, loader):
 
     with torch.no_grad():
         for X, _ in loader:
-            X = X.to("cuda")
+            X = X.to(device)
 
             logits, weights = model(X)
             probs = torch.sigmoid(logits)
 
-            probabilities.extend(
-                probs.reshape(-1).cpu().numpy()
-            )
-            attention_weights.extend(
-                weights.cpu().numpy()
-            )
+            probabilities.extend(probs.reshape(-1).cpu().numpy())
+            attention_weights.extend(weights.cpu().numpy())
 
     return np.array(probabilities), np.array(attention_weights)
 
+
 musa_to_view = {
-    "asymmetrical": 1, 
-    "echogenic": 2, 
-    "fan shaped": 1, 
+    "asymmetrical": 1,
+    "echogenic": 2,
+    "fan shaped": 1,
     "globular": 1,
     "interupted jz": 2,
-    "irregular jz": 2, 
-    "myometrial cysts": 1
+    "irregular jz": 2,
+    "myometrial cysts": 1,
 }
 
 musa_to_n = {
-    "asymmetrical": 100, 
-    "echogenic": 200, 
-    "fan shaped": 200, 
+    "asymmetrical": 100,
+    "echogenic": 200,
+    "fan shaped": 200,
     "globular": 300,
     "interupted jz": 100,
-    "irregular jz": 300, 
+    "irregular jz": 300,
     "myometrial cysts": 100,
 }
+
 
 def cross_validate(args):
     pl.seed_everything(args.seed, workers=True)
@@ -82,16 +75,10 @@ def cross_validate(args):
     n_slices = musa_to_n[args.musa_feature]
 
     # Load features
-    feature_path = (
-        "/dcai/projects/cu_0014/data/copl/ultrasound_ml/"
-        f"preextracted_features/{args.feature_ex_model}"
-        f"_view{view}_features_all.npz"
-    )
+    feature_path = get_feature_path(args.feature_ex_model, view)
 
     features, labels, patient_ids, image_ids = get_data_n_slices(
-        feature_path,
-        n_slices,
-        which=args.which_slices
+        feature_path, n_slices, which=args.which_slices
     )
 
     X = np.asarray(features, dtype=np.float32)
@@ -100,11 +87,7 @@ def cross_validate(args):
     image_ids = np.asarray(image_ids)
 
     # Patient-level stratified cross-validation
-    cv = StratifiedGroupKFold(
-        n_splits=5,
-        shuffle=True,
-        random_state=args.seed
-    )
+    cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=args.seed)
 
     output_dir = (
         Path(args.output_dir)
@@ -124,8 +107,7 @@ def cross_validate(args):
     print(f"Feature ex model: {args.feature_ex_model}")
 
     for fold, (train_idx, val_idx) in enumerate(
-        cv.split(X, y, groups=patient_ids),
-        start=1
+        cv.split(X, y, groups=patient_ids), start=1
     ):
         print(f"\nFold {fold}/5")
 
@@ -135,25 +117,16 @@ def cross_validate(args):
         X_train, X_val = X[train_idx], X[val_idx]
         y_train, y_val = y[train_idx], y[val_idx]
 
-        assert set(patient_ids[train_idx]).isdisjoint(
-            set(patient_ids[val_idx])
-        )
+        assert set(patient_ids[train_idx]).isdisjoint(set(patient_ids[val_idx]))
 
         # Calculate weight from training fold only
         n_positive = np.sum(y_train == 1)
         n_negative = np.sum(y_train == 0)
 
-        pos_weight = (
-            float(n_negative / n_positive)
-            if args.weighted else 1.0
-        )
+        pos_weight = float(n_negative / n_positive) if args.weighted else 1.0
 
-        train_loader = make_loader(
-            X_train, y_train, args.batch_size, True
-        )
-        val_loader = make_loader(
-            X_val, y_val, args.batch_size, False
-        )
+        train_loader = make_loader(X_train, y_train, args.batch_size, True)
+        val_loader = make_loader(X_val, y_val, args.batch_size, False)
 
         # Reuse train_model() from train.py
         model = train_model(
@@ -166,7 +139,7 @@ def cross_validate(args):
             patience=args.patience,
             pos_weight=pos_weight,
             output_dir=output_dir / f"fold_{fold}",
-            weight_decay=float(args.weight_decay)
+            weight_decay=float(args.weight_decay),
         )
 
         # Evaluate on validation fold
@@ -183,7 +156,9 @@ def cross_validate(args):
 
         plt.xlabel("Slice index")
         plt.ylabel("Attention weight")
-        plt.title(f"Attention weights, pred prob {probabilities[0]}, true label {y_val[0]}, img_id {image_ids[0]}")
+        plt.title(
+            f"Attention weights, pred prob {probabilities[0]}, true label {y_val[0]}, img_id {image_ids[0]}"
+        )
         plt.grid(alpha=0.3)
         plt.savefig(output_dir / f"fold_{fold}/first_volume_attention.png")
         plt.close()
@@ -193,13 +168,17 @@ def cross_validate(args):
 
         print(f"Fold {fold} ROC AUC: {auc:.4f}")
 
-        predictions.append(pd.DataFrame({
-            "fold": fold,
-            "image_id": image_ids[val_idx],
-            "patient_id": patient_ids[val_idx],
-            "y_true": y_val.astype(int),
-            "probability": probabilities
-        }))
+        predictions.append(
+            pd.DataFrame(
+                {
+                    "fold": fold,
+                    "image_id": image_ids[val_idx],
+                    "patient_id": patient_ids[val_idx],
+                    "y_true": y_val.astype(int),
+                    "probability": probabilities,
+                }
+            )
+        )
 
         del model
         if torch.cuda.is_available():
@@ -215,70 +194,38 @@ def cross_validate(args):
     # Save results
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    pd.DataFrame({
-        "fold": range(1, 6),
-        "roc_auc": auc_scores
-    }).to_csv(output_dir / "fold_results.csv", index=False)
+    pd.DataFrame({"fold": range(1, 6), "roc_auc": auc_scores}).to_csv(
+        output_dir / "fold_results.csv", index=False
+    )
 
-    pd.DataFrame([{
-        "mean_roc_auc": mean_auc,
-        "std_roc_auc": std_auc
-    }]).to_csv(output_dir / "cv_summary.csv", index=False)
+    pd.DataFrame([{"mean_roc_auc": mean_auc, "std_roc_auc": std_auc}]).to_csv(
+        output_dir / "cv_summary.csv", index=False
+    )
 
-    pd.concat(
-        predictions, ignore_index=True
-    ).to_csv(output_dir / "cv_predictions.csv", index=False)
+    pd.concat(predictions, ignore_index=True).to_csv(
+        output_dir / "cv_predictions.csv", index=False
+    )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
 
+    parser.add_argument("--feature_ex_model", default="dinov3")
+    parser.add_argument("--n_slices", type=int, default=200)
+    parser.add_argument("--which_slices", default="middle")
+    parser.add_argument("--view", type=int, default=1)
+    parser.add_argument("--musa_feature", default="globular")
+    parser.add_argument("--batch_size", type=int, default=16)
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--patience", type=int, default=15)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--hidden_dim", type=int, default=128)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
-        "--feature_ex_model", default="dinov3"
+        "--weighted", action=argparse.BooleanOptionalAction, default=True
     )
-    parser.add_argument(
-        "--n_slices", type=int, default=200
-    )
-    parser.add_argument(
-        "--which_slices", default="middle"
-    )
-    parser.add_argument(
-        "--view", type=int, default=1
-    )
-    parser.add_argument(
-        "--musa_feature", default="globular"
-    )
-    parser.add_argument(
-        "--batch_size", type=int, default=16
-    )
-    parser.add_argument(
-        "--epochs", type=int, default=100
-    )
-    parser.add_argument(
-        "--patience", type=int, default=15
-    )
-    parser.add_argument(
-        "--lr", type=float, default=1e-4
-    )
-    parser.add_argument(
-        "--hidden_dim", type=int, default=128
-    )
-    parser.add_argument(
-        "--seed", type=int, default=42
-    )
-    parser.add_argument(
-        "--weighted",
-        action=argparse.BooleanOptionalAction,
-        default=True
-    )
-    parser.add_argument(
-        "--output_dir",
-        default="results/attention_mil"
-    )
-    parser.add_argument(
-        "--weight_decay",
-        default=1e-2
-    )
+    parser.add_argument("--output_dir", default="results/attention_mil")
+    parser.add_argument("--weight_decay", default=1e-2)
 
     args = parser.parse_args()
     cross_validate(args)

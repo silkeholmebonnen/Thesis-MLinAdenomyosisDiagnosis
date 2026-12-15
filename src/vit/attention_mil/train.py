@@ -1,18 +1,12 @@
+from pathlib import Path
 
-import torch
+import matplotlib.pyplot as plt
+import pandas as pd
 import pytorch_lightning as pl
+from pytorch_lightning.callbacks import EarlyStopping, ModelCheckpoint
 from pytorch_lightning.loggers import CSVLogger
 
-from pathlib import Path
-from pytorch_lightning.callbacks import (
-    EarlyStopping,
-    ModelCheckpoint
-)
-
-import pandas as pd
-import matplotlib.pyplot as plt
-
-from src.attention_mil.binary_attention_mil import BinaryAttentionMIL
+from src.vit.attention_mil.binary_attention_mil import BinaryAttentionMIL
 
 
 def train_model(
@@ -25,7 +19,7 @@ def train_model(
     patience=15,
     pos_weight=1.0,
     output_dir="results/attention_mil",
-    weight_decay=1e-3
+    weight_decay=1e-3,
 ):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -35,7 +29,7 @@ def train_model(
         hidden_dim=hidden_dim,
         lr=lr,
         pos_weight=pos_weight,
-        weight_decay=weight_decay
+        weight_decay=weight_decay,
     )
 
     checkpoint = ModelCheckpoint(
@@ -43,19 +37,12 @@ def train_model(
         filename="best",
         monitor="val_loss",
         mode="min",
-        save_top_k=1
+        save_top_k=1,
     )
 
-    early_stopping = EarlyStopping(
-        monitor="val_loss",
-        mode="min",
-        patience=patience
-    )
+    early_stopping = EarlyStopping(monitor="val_loss", mode="min", patience=patience)
 
-    logger = CSVLogger(
-        save_dir=output_dir,
-        name="training_logs"
-    )
+    logger = CSVLogger(save_dir=output_dir, name="training_logs")
 
     trainer = pl.Trainer(
         max_epochs=epochs,
@@ -64,22 +51,17 @@ def train_model(
         callbacks=[checkpoint, early_stopping],
         default_root_dir=output_dir,
         log_every_n_steps=1,
-        logger=logger
+        logger=logger,
     )
 
-    trainer.fit(
-        model,
-        train_dataloaders=train_loader,
-        val_dataloaders=val_loader
-    )
+    trainer.fit(model, train_dataloaders=train_loader, val_dataloaders=val_loader)
 
     plot_loss(logger, output_dir)
 
-    best_model = BinaryAttentionMIL.load_from_checkpoint(
-        checkpoint.best_model_path
-    )
+    best_model = BinaryAttentionMIL.load_from_checkpoint(checkpoint.best_model_path)
 
     return best_model
+
 
 def plot_loss(logger, output_dir):
     metrics = pd.read_csv(logger.log_dir + "/metrics.csv")
@@ -89,17 +71,9 @@ def plot_loss(logger, output_dir):
 
     plt.figure(figsize=(8, 5))
 
-    plt.plot(
-        train_loss["epoch"],
-        train_loss["train_loss"],
-        label="Training loss"
-    )
+    plt.plot(train_loss["epoch"], train_loss["train_loss"], label="Training loss")
 
-    plt.plot(
-        val_loss["epoch"],
-        val_loss["val_loss"],
-        label="Validation loss"
-    )
+    plt.plot(val_loss["epoch"], val_loss["val_loss"], label="Validation loss")
 
     plt.xlabel("Epoch")
     plt.ylabel("Loss")
