@@ -1,2 +1,9 @@
 \__pycache__
 .python-version
+.DS_Store
+results/*
+results_test_cleaned/*
+data/features/*
+results_test/*
+pretrained_weights/*
+.vscode/*

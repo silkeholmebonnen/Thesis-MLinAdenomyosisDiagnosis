@@ -1,21 +1,21 @@
+from matplotlib.patches import Patch
 
 from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from matplotlib.lines import Line2D
 
 BASE = Path(
     "/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/"
     "masterthesis_silke"
 )
 
-extractors = ["dinov3", "usf_mae", "ultrasam", "swin"]
+extractors = ["dinov3", "usf-mae", "ultrasam", "swin"]
 
 extractor_labels = {
     "dinov3": "DINOv3",
-    "usf_mae": "USF-MAE",
+    "usf-mae": "USF-MAE",
     "ultrasam": "UltraSAM",
     "swin": "Swin"
 }
@@ -79,86 +79,37 @@ def get_test_auc_and_std(musa, extractor):
     df = pd.read_csv(path)
     return df["Mean AUC"].iloc[0], df["Std AUC"].iloc[0]
 
+fig, ax = plt.subplots(figsize=(7, 5))
 
-def get_val_auc_and_std(musa, extractor):
-    path = (
-        BASE / "results"
-        / "logistic_regression"
-        / extractor / musa / classifier
-        / f"view_{musa_to_view[musa]}" 
-        / "hospital_all"
-        / f"{musa_to_n[musa]}_middle_slices_with_hyper_tuning"
-        / "validation" / "metrics.csv"
-    )
+width = 0.15
+x = np.arange(len(musa_features))
 
-    df = pd.read_csv(path)
-    return df["Mean AUC"].iloc[0], df["Std AUC"].iloc[0]
-
-
-
-fig, ax = plt.subplots(figsize=(11, 6))
 
 for feature_idx, musa in enumerate(musa_features):
-    for extractor in extractors:
+    for i, extractor in enumerate(extractors):
 
-        val_auc, val_std = get_val_auc_and_std(
-            musa, extractor
-        )
-        test_auc, test_std = get_test_auc_and_std(
-            musa, extractor
-        )
+        test_auc, test_std = get_test_auc_and_std(musa, extractor)
 
-        x = feature_idx + offsets[extractor]
         color = colors[extractor]
 
-        # Thick line between validation and test
-        ax.plot(
-            [x, x],
-            [val_auc, test_auc],
-            color=color,
-            linewidth=6,
-            alpha=0.3,
-            solid_capstyle="round",
-            zorder=2
-        )
+        offset = (i - (len(extractors) - 1) / 2) * width
 
-        # Validation: filled circle
-        val_error = ax.errorbar(
-            x, val_auc,
-            yerr=val_std,
-            fmt="o",
-            color=color,
-            ecolor=color,
-            markerfacecolor=color,
-            markeredgecolor=color,
-            markersize=7,
-            elinewidth=1.5,
-            capsize=5,
-            capthick=1.5,
-            zorder=4
-        )
-
-        # Test: empty circle
-        test_error = ax.errorbar(
-            x, test_auc,
+        # Test bar: solid filled bar
+        ax.bar(
+            x[feature_idx] + offset,
+            test_auc,
+            width,
             yerr=test_std,
-            fmt="o",
+            capsize=0,
             color=color,
-            ecolor=color,
-            markerfacecolor="white",
-            markeredgecolor=color,
-            markeredgewidth=1.5,
-            markersize=7,
-            elinewidth=1.5,
-            capsize=5,
-            capthick=1,
-            zorder=5
+            edgecolor="white",
+            linewidth=0.5,
+            error_kw={
+                "elinewidth": 3,
+                "ecolor": "#424242"
+            },
+            zorder=3
         )
-
-        # Dotted validation error bars
-        for barlinecol in val_error[2]:
-            barlinecol.set_linestyle(":")
-
 
 # Axes
 ax.set_xticks(range(len(musa_features)))
@@ -168,21 +119,20 @@ ax.set_xticklabels(
     ha="right"
 )
 
-ax.set_ylabel("AUC")
+ax.set_ylabel("Test AUC")
+ax.set_xlabel("MUSA feature")
 ax.set_ylim(0.0, 1.0)
 ax.set_xlim(-0.6, len(musa_features) - 0.4)
 
 ax.grid(axis="y", alpha=0.2)
 ax.set_axisbelow(True)
 
-plt.title("Comparison of feature extraction models")
-
-# Legend: feature extractors
+# Legend for feature extractors
 extractor_handles = [
-    Line2D(
-        [0], [0],
-        color=colors[e],
-        linewidth=4,
+    Patch(
+        facecolor=colors[e],
+        edgecolor="white",
+        linewidth=0.5,
         label=extractor_labels[e]
     )
     for e in extractors
@@ -194,45 +144,15 @@ legend1 = ax.legend(
     frameon=False,
     ncol=4
 )
-
 ax.add_artist(legend1)
 
-# Legend: validation vs test
-marker_handles = [
-    Line2D(
-        [0], [0],
-        marker="o",
-        linestyle="none",
-        markerfacecolor="gray",
-        markeredgecolor="gray",
-        markersize=7,
-        label="Validation"
-    ),
-    Line2D(
-        [0], [0],
-        marker="o",
-        linestyle="none",
-        markerfacecolor="white",
-        markeredgecolor="gray",
-        markeredgewidth=1.5,
-        markersize=7,
-        label="Test"
-    )
-]
-
-ax.legend(
-    handles=marker_handles,
-    loc="upper right",
-    frameon=False,
-    ncol=2,
-    bbox_to_anchor=(1, 0.94)
-)
 
 plt.tight_layout()
+plt.title("Comparison of feature extraction models")
+
 
 output = Path(
-    "result_plots/test/"
-    "feature_extractors_independent_validation_vs_test.png"
+    "result_plots/test/feature_extractors_independent_test_bars.png"
 )
 output.parent.mkdir(parents=True, exist_ok=True)
 

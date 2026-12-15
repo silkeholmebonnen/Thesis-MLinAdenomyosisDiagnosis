@@ -1,8 +1,24 @@
-import torch
-import torch.nn as nn
 import pytorch_lightning as pl
-
+import torch
 from monai.networks.nets import ResNetFeatures
+from torch import nn
+
+from src.utils.utils import REPO_ROOT
+
+
+def medicalnet_weights_path(pretrained_model):
+    """Local MedicalNet weights (pretrained on 23 medical 3D datasets).
+
+    Expects pretrained_weights/{pretrained_model}_23dataset.pth, downloaded from
+    https://huggingface.co/TencentMedicalNet (see src/resnet/README.md).
+    """
+    path = REPO_ROOT / "pretrained_weights" / f"{pretrained_model}_23dataset.pth"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Pretrained weights not found: {path}. "
+            "See src/resnet/README.md for where to download them."
+        )
+    return path
 
 
 class Ultrasound3DCNN(pl.LightningModule):
@@ -12,7 +28,7 @@ class Ultrasound3DCNN(pl.LightningModule):
         lr=1e-4,
         pos_weight=1.0,
         weight_decay=1e-3,
-        pretrained_model="resnet_18"
+        pretrained_model="resnet_18",
     ):
         super().__init__()
 
@@ -33,16 +49,13 @@ class Ultrasound3DCNN(pl.LightningModule):
         )
 
         checkpoint = torch.load(
-            f"/dcai/projects/cu_0014/analysis/copl/ultrasound_ml/ultrasound_ml/ml/pretrained_weights/{pretrained_model}_23dataset.pth",
+            medicalnet_weights_path(pretrained_model),
             map_location="cpu",
-            weights_only=False,  
+            weights_only=True,  # the checkpoint only holds tensors
         )
 
         state_dict = checkpoint.get("state_dict", checkpoint)
-        state_dict = {
-            k.removeprefix("module."): v
-            for k, v in state_dict.items()
-        }
+        state_dict = {k.removeprefix("module."): v for k, v in state_dict.items()}
 
         self.backbone.load_state_dict(state_dict, strict=False)
 
@@ -73,12 +86,7 @@ class Ultrasound3DCNN(pl.LightningModule):
         logits = self(X)
         loss = self.loss_fn(logits, y)
 
-        self.log(
-            "train_loss",
-            loss,
-            on_step=False,
-            on_epoch=True
-        )
+        self.log("train_loss", loss, on_step=False, on_epoch=True)
 
         return loss
 
@@ -88,12 +96,7 @@ class Ultrasound3DCNN(pl.LightningModule):
         logits = self(X)
         loss = self.loss_fn(logits, y)
 
-        self.log(
-            "val_loss",
-            loss,
-            on_step=False,
-            on_epoch=True
-        )
+        self.log("val_loss", loss, on_step=False, on_epoch=True)
 
         return loss
 
@@ -101,5 +104,5 @@ class Ultrasound3DCNN(pl.LightningModule):
         return torch.optim.AdamW(
             self.parameters(),
             lr=self.hparams.lr,
-            weight_decay=self.hparams.weight_decay
+            weight_decay=self.hparams.weight_decay,
         )
