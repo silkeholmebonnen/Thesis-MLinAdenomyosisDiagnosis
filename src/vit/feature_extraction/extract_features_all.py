@@ -3,24 +3,23 @@
 Feature Extraction for Single Model
 Extracts 2D slice features from a single pretrained model and saves to disk.
 
-"""
+"""  # noqa: EXE001
 
 import argparse
 import os
+import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-
-import time
+import nibabel as nib
 import numpy as np
 import pandas as pd
-import torch
-import nibabel as nib
-from PIL import Image
-from concurrent.futures import ProcessPoolExecutor
 import timm
+import torch
+import tqdm
+from PIL import Image
 from timm.data import resolve_data_config
 from timm.data.transforms_factory import create_transform
-import tqdm
 
 # Device: CUDA (cluster) > MPS (Apple Silicon) > CPU
 if torch.cuda.is_available():
@@ -69,6 +68,7 @@ FE_MODELS = {
     "swin": ("swin_tiny_patch4_window7_224.ms_in22k", "timm", None, 768),
 }
 
+
 def load_and_preprocess(filepath):
     """Load NIfTI and preprocess: crop + percentile normalize."""
     vol = nib.load(filepath).get_fdata().astype(np.float32)
@@ -93,7 +93,9 @@ def create_model(model_type, model_name, weights_path):
     """Create model based on type."""
     if model_type == "dinov3":
         model = (
-            timm.create_model(model_name, pretrained=True, num_classes=0).eval().to(DEVICE)
+            timm.create_model(model_name, pretrained=True, num_classes=0)
+            .eval()
+            .to(DEVICE)
         )
         transform = create_transform(
             **resolve_data_config(model.pretrained_cfg), is_training=False
@@ -115,7 +117,9 @@ def create_model(model_type, model_name, weights_path):
         )
     elif model_type == "swin":
         model = (
-            timm.create_model(model_name, pretrained=True, num_classes=0).eval().to(DEVICE)
+            timm.create_model(model_name, pretrained=True, num_classes=0)
+            .eval()
+            .to(DEVICE)
         )
         transform = create_transform(
             **resolve_data_config(model.pretrained_cfg), is_training=False
@@ -134,7 +138,7 @@ def extract_slice_features(vol, model, transform, batch_size=256, axis=1):
 
     # Prepare all slices as PIL images
     slices = []
-    for i in range(0, D):
+    for i in range(D):
         if axis == 0:  # [H, W], float32 [0,1]
             s = vol[i]
         elif axis == 1:
@@ -276,7 +280,7 @@ def main():
         )
 
     # Extract features for all volumes
-    print(f"Extracting features...")
+    print("Extracting features...")
     t0 = time.time()
 
     all_slice_features = []
@@ -289,7 +293,7 @@ def main():
     print(f"Feature extraction completed in {time.time() - t0:.2f}s")
 
     # Aggregate features
-    print(f"Aggregating features...")
+    print("Aggregating features...")
 
     mean_features = []
     max_features = []
@@ -344,7 +348,7 @@ def main():
     # Summary
     total_time = time.time() - start_time
     print(f"\n{'=' * 60}")
-    print(f"Feature extraction complete!")
+    print("Feature extraction complete!")
     print(f"Total time: {total_time:.2f}s ({total_time / 60:.1f} min)")
     print(f"Features saved to: {FEATURE_DIR}")
     print("=" * 60)
