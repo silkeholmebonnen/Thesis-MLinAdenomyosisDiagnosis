@@ -6,3 +6,4 @@ results_test_cleaned/*
 data/features/*
 results_test/*
 pretrained_weights/*
+.vscode/*
